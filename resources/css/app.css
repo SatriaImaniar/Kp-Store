@@ -1,0 +1,35 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Rajdhani:wght@600;700&display=swap');
+@import "tailwindcss";
+@reference "tailwindcss";
+
+@theme {
+  --color-carbon: #090A0C;
+  --color-asphalt: #121419;
+  --color-graphite: #1A1D24;
+  --color-steel: #2A2F3A;
+  --color-kp: #F97316;
+  --color-kp-hover: #EA580C;
+  --color-kp-soft: #FF8A00;
+  --color-mist: #94A3B8;
+  --font-display: "Rajdhani", sans-serif;
+  --font-body: "Plus Jakarta Sans", sans-serif;
+  --radius-card: 12px;
+  --radius-btn: 8px;
+}
+
+@layer base {
+  body {
+    @apply bg-carbon text-slate-100 font-body antialiased;
+  }
+  h1, h2, h3, .font-display {
+    @apply font-display tracking-wide uppercase;
+  }
+}
+
+@layer components {
+  .kp-container { @apply max-w-7xl mx-auto px-4 sm:px-6 lg:px-8; }
+  .kp-panel { @apply bg-asphalt border border-steel/80 rounded-card; }
+  .kp-btn-primary { @apply inline-flex items-center justify-center gap-2 bg-kp hover:bg-kp-hover text-carbon font-bold uppercase tracking-wider text-sm px-5 py-3 rounded-btn transition-colors; }
+  .kp-btn-secondary { @apply inline-flex items-center justify-center gap-2 bg-graphite hover:bg-steel text-slate-100 font-semibold uppercase tracking-wider text-sm px-5 py-3 rounded-btn border border-steel transition-colors; }
+  .kp-badge { @apply inline-flex items-center px-2.5 py-0.5 rounded text-xs font-semibold uppercase tracking-wider; }
+}

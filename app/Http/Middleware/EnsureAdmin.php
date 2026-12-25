@@ -1,0 +1,21 @@
+<?php
+
+namespace App\Http\Middleware;
+
+use Closure;
+use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
+
+class EnsureAdmin
+{
+    public function handle(Request $request, Closure $next): Response
+    {
+        // Kembalikan 404 (bukan 403 dan bukan redirect ke login)
+        // agar rute admin yang sesungguhnya tidak terekspos ke tamu.
+        if (! $request->user() || ! $request->user()->is_admin) {
+            abort(404);
+        }
+
+        return $next($request);
+    }
+}
