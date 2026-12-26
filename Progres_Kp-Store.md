@@ -23,6 +23,7 @@
 - [2026-12-24] ✅ **PHPUnit + Feature Tests** — test suite awal.
 - [2026-12-24] ✅ **Alur login admin tersembunyi + tombol beli WA/Discord**.
 - [2026-12-24] ✅ **CRUD produk admin penuh** — upload foto & ZIP, toggle, hapus.
+- [2026-12-26] ✅ **Tampilkan tautan login Admin di navbar** — menambahkan kembali tautan `Admin` (`route('login')`) di `layouts/app.blade.php` untuk mempermudah akses login admin.
 
 ### Fase 2 — Security Hardening (2026-12-24, sesi sebelumnya)
 - [2026-12-24] ✅ **[SEC-01] ZIP ke disk privat** — `storage/app/private/downloads/`, tidak di-symlink.

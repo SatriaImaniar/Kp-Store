@@ -11,7 +11,10 @@ use App\Models\SupportTicket;
 use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class KpStoreTest extends TestCase
@@ -28,7 +31,7 @@ class KpStoreTest extends TestCase
             ->assertOk()
             ->assertSee('KP STORE')
             ->assertSee('Mod Grafik Pack V1 FiveM')
-            ->assertDontSee(route('login'));
+            ->assertSee(route('login'));
 
         $this->get(route('catalog', ['category' => 'mod-grafik-pack', 'q' => 'Grafik', 'sort' => 'price_asc']))
             ->assertOk()
@@ -56,12 +59,12 @@ class KpStoreTest extends TestCase
             ->assertSee($product->name);
 
         $response = $this->post(route('checkout.store'), [
-            'product_id'     => $product->id,
-            'buyer_name'     => 'Satria Tester',
-            'discord_tag'    => 'satria#1234',
-            'server_name'    => 'Garuda RP',
+            'product_id' => $product->id,
+            'buyer_name' => 'Satria Tester',
+            'discord_tag' => 'satria#1234',
+            'server_name' => 'Garuda RP',
             'payment_method' => 'qris',
-            'notes'          => 'Test order',
+            'notes' => 'Test order',
         ]);
 
         $order = Order::where('discord_tag', 'satria#1234')->latest('id')->firstOrFail();
@@ -81,11 +84,11 @@ class KpStoreTest extends TestCase
         $before = Order::count();
 
         $this->post(route('checkout.store'), [
-            'product_id'     => $product->id,
-            'buyer_name'     => 'Bot',
-            'discord_tag'    => 'bot#0000',
+            'product_id' => $product->id,
+            'buyer_name' => 'Bot',
+            'discord_tag' => 'bot#0000',
             'payment_method' => 'qris',
-            'website'        => 'http://spam.com', // honeypot
+            'website' => 'http://spam.com', // honeypot
         ])->assertRedirect(route('home'));
 
         $this->assertSame($before, Order::count(), 'Honeypot seharusnya tidak membuat order.');
@@ -98,7 +101,7 @@ class KpStoreTest extends TestCase
     public function test_customer_can_request_download_token_after_order_paid(): void
     {
         Storage::fake('downloads');
-        $admin   = User::where('is_admin', true)->firstOrFail();
+        $admin = User::where('is_admin', true)->firstOrFail();
         $product = Product::where('slug', 'mod-grafik-pack-v1-fivem')->firstOrFail();
 
         // Siapkan file ZIP di disk fake
@@ -108,9 +111,9 @@ class KpStoreTest extends TestCase
 
         // Buat order
         $this->post(route('checkout.store'), [
-            'product_id'     => $product->id,
-            'buyer_name'     => 'Rizky',
-            'discord_tag'    => 'rizky#7777',
+            'product_id' => $product->id,
+            'buyer_name' => 'Rizky',
+            'discord_tag' => 'rizky#7777',
             'payment_method' => 'qris',
         ]);
         $order = Order::where('discord_tag', 'rizky#7777')->latest('id')->firstOrFail();
@@ -150,13 +153,13 @@ class KpStoreTest extends TestCase
         $this->assertNotNull($item, 'Butuh minimal satu order_item dari seeder.');
 
         // Buat token yang sudah kedaluwarsa
-        $token = \Illuminate\Support\Str::random(64);
+        $token = Str::random(64);
         DownloadToken::create([
             'order_item_id' => $item->id,
-            'token_hash'    => hash('sha256', $token),
-            'expires_at'    => now()->subMinute(),
-            'max_uses'      => 1,
-            'used_count'    => 0,
+            'token_hash' => hash('sha256', $token),
+            'expires_at' => now()->subMinute(),
+            'max_uses' => 1,
+            'used_count' => 0,
         ]);
 
         $this->get(route('download.token', $token))->assertStatus(410);
@@ -167,13 +170,13 @@ class KpStoreTest extends TestCase
         $item = OrderItem::first();
         $this->assertNotNull($item);
 
-        $token = \Illuminate\Support\Str::random(64);
+        $token = Str::random(64);
         DownloadToken::create([
             'order_item_id' => $item->id,
-            'token_hash'    => hash('sha256', $token),
-            'expires_at'    => now()->addMinutes(15),
-            'max_uses'      => 1,
-            'used_count'    => 1, // sudah dipakai
+            'token_hash' => hash('sha256', $token),
+            'expires_at' => now()->addMinutes(15),
+            'max_uses' => 1,
+            'used_count' => 1, // sudah dipakai
         ]);
 
         $this->get(route('download.token', $token))->assertStatus(429);
@@ -188,12 +191,12 @@ class KpStoreTest extends TestCase
         $this->get(route('support.index'))->assertOk();
 
         $response = $this->post(route('support.store'), [
-            'buyer_name'  => 'Budi',
+            'buyer_name' => 'Budi',
             'discord_tag' => 'budi#9999',
-            'email'       => 'budi@example.com',
-            'category'    => 'Instalasi & Error',
-            'subject'     => 'Butuh bantuan timecycle',
-            'message'     => 'Mohon panduan pemasangan di build 3095.',
+            'email' => 'budi@example.com',
+            'category' => 'Instalasi & Error',
+            'subject' => 'Butuh bantuan timecycle',
+            'message' => 'Mohon panduan pemasangan di build 3095.',
         ]);
 
         $ticket = SupportTicket::where('discord_tag', 'budi#9999')->latest('id')->firstOrFail();
@@ -211,12 +214,12 @@ class KpStoreTest extends TestCase
         $before = SupportTicket::count();
 
         $this->post(route('support.store'), [
-            'buyer_name'  => 'Bot',
+            'buyer_name' => 'Bot',
             'discord_tag' => 'bot#0000',
-            'category'    => 'Instalasi & Error',
-            'subject'     => 'Spam',
-            'message'     => 'Spam message',
-            'website'     => 'http://spam.com', // honeypot
+            'category' => 'Instalasi & Error',
+            'subject' => 'Spam',
+            'message' => 'Spam message',
+            'website' => 'http://spam.com', // honeypot
         ])->assertRedirect(route('support.index'));
 
         $this->assertSame($before, SupportTicket::count());
@@ -228,7 +231,7 @@ class KpStoreTest extends TestCase
 
     public function test_admin_can_login_approve_cancel_refund_order(): void
     {
-        $admin   = User::where('is_admin', true)->firstOrFail();
+        $admin = User::where('is_admin', true)->firstOrFail();
         $product = Product::where('is_active', true)->firstOrFail();
 
         $this->actingAs($admin)
@@ -238,9 +241,9 @@ class KpStoreTest extends TestCase
 
         // Buat order
         $this->post(route('checkout.store'), [
-            'product_id'     => $product->id,
-            'buyer_name'     => 'Andi',
-            'discord_tag'    => 'andi#4321',
+            'product_id' => $product->id,
+            'buyer_name' => 'Andi',
+            'discord_tag' => 'andi#4321',
             'payment_method' => 'discord_manual',
         ]);
         $order = Order::where('discord_tag', 'andi#4321')->latest('id')->firstOrFail();
@@ -261,13 +264,13 @@ class KpStoreTest extends TestCase
 
     public function test_admin_cancel_pending_order(): void
     {
-        $admin   = User::where('is_admin', true)->firstOrFail();
+        $admin = User::where('is_admin', true)->firstOrFail();
         $product = Product::where('is_active', true)->firstOrFail();
 
         $this->post(route('checkout.store'), [
-            'product_id'     => $product->id,
-            'buyer_name'     => 'Calon Pembeli',
-            'discord_tag'    => 'calon#0001',
+            'product_id' => $product->id,
+            'buyer_name' => 'Calon Pembeli',
+            'discord_tag' => 'calon#0001',
             'payment_method' => 'discord_manual',
         ]);
         $order = Order::where('discord_tag', 'calon#0001')->latest('id')->firstOrFail();
@@ -280,13 +283,13 @@ class KpStoreTest extends TestCase
 
     public function test_admin_refund_revokes_download_access(): void
     {
-        $admin   = User::where('is_admin', true)->firstOrFail();
+        $admin = User::where('is_admin', true)->firstOrFail();
         $product = Product::where('is_active', true)->firstOrFail();
 
         $this->post(route('checkout.store'), [
-            'product_id'     => $product->id,
-            'buyer_name'     => 'Refund Test',
-            'discord_tag'    => 'refund#0001',
+            'product_id' => $product->id,
+            'buyer_name' => 'Refund Test',
+            'discord_tag' => 'refund#0001',
             'payment_method' => 'qris',
         ]);
         $order = Order::where('discord_tag', 'refund#0001')->latest('id')->firstOrFail();
@@ -306,13 +309,13 @@ class KpStoreTest extends TestCase
 
     public function test_double_approve_does_not_create_duplicate_tokens(): void
     {
-        $admin   = User::where('is_admin', true)->firstOrFail();
+        $admin = User::where('is_admin', true)->firstOrFail();
         $product = Product::where('is_active', true)->firstOrFail();
 
         $this->post(route('checkout.store'), [
-            'product_id'     => $product->id,
-            'buyer_name'     => 'Duplikat Tester',
-            'discord_tag'    => 'duplikat#0000',
+            'product_id' => $product->id,
+            'buyer_name' => 'Duplikat Tester',
+            'discord_tag' => 'duplikat#0000',
             'payment_method' => 'discord_manual',
         ]);
         $order = Order::where('discord_tag', 'duplikat#0000')->latest('id')->firstOrFail();
@@ -336,7 +339,7 @@ class KpStoreTest extends TestCase
     {
         Storage::fake('public');
         Storage::fake('downloads');
-        $admin    = User::where('is_admin', true)->firstOrFail();
+        $admin = User::where('is_admin', true)->firstOrFail();
         $category = Category::firstOrFail();
 
         $this->actingAs($admin)
@@ -346,17 +349,17 @@ class KpStoreTest extends TestCase
 
         $this->actingAs($admin)
             ->post(route('admin.products.store'), [
-                'category_id'       => $category->id,
-                'name'              => 'Custom Drift Pack Test',
-                'price'             => 85000,
-                'version'           => 'v1.0',
-                'compatibility'     => 'FiveM Build 3095+',
-                'file_size'         => '30 MB',
+                'category_id' => $category->id,
+                'name' => 'Custom Drift Pack Test',
+                'price' => 85000,
+                'version' => 'v1.0',
+                'compatibility' => 'FiveM Build 3095+',
+                'file_size' => '30 MB',
                 'short_description' => 'Paket drift custom untuk pengujian CRUD.',
-                'description'       => 'Deskripsi lengkap paket drift custom.',
-                'features_text'     => "Handling presisi\nSmoke realistis",
-                'is_active'         => '1',
-                'thumbnail'         => UploadedFile::fake()->image('drift.jpg', 800, 450),
+                'description' => 'Deskripsi lengkap paket drift custom.',
+                'features_text' => "Handling presisi\nSmoke realistis",
+                'is_active' => '1',
+                'thumbnail' => UploadedFile::fake()->image('drift.jpg', 800, 450),
             ])
             ->assertRedirect(route('admin.products'));
 
@@ -366,16 +369,16 @@ class KpStoreTest extends TestCase
 
         $this->actingAs($admin)
             ->put(route('admin.products.update', $created), [
-                'category_id'       => $category->id,
-                'name'              => 'Custom Drift Pack Updated',
-                'slug'              => 'custom-drift-pack-test',
-                'price'             => 90000,
-                'version'           => 'v1.1',
-                'compatibility'     => 'FiveM Build 3095+',
-                'file_size'         => '32 MB',
+                'category_id' => $category->id,
+                'name' => 'Custom Drift Pack Updated',
+                'slug' => 'custom-drift-pack-test',
+                'price' => 90000,
+                'version' => 'v1.1',
+                'compatibility' => 'FiveM Build 3095+',
+                'file_size' => '32 MB',
                 'short_description' => 'Paket drift custom diperbarui.',
-                'description'       => 'Deskripsi lengkap diperbarui.',
-                'is_active'         => '1',
+                'description' => 'Deskripsi lengkap diperbarui.',
+                'is_active' => '1',
             ])
             ->assertRedirect(route('admin.products'));
 
@@ -392,22 +395,22 @@ class KpStoreTest extends TestCase
 
     public function test_svg_upload_is_rejected(): void
     {
-        $admin    = User::where('is_admin', true)->firstOrFail();
+        $admin = User::where('is_admin', true)->firstOrFail();
         $category = Category::firstOrFail();
 
         Storage::fake('public');
 
         $this->actingAs($admin)
             ->post(route('admin.products.store'), [
-                'category_id'       => $category->id,
-                'name'              => 'SVG Test Product',
-                'price'             => 10000,
-                'version'           => 'v1.0',
-                'compatibility'     => 'FiveM Build 3095+',
-                'file_size'         => '1 MB',
+                'category_id' => $category->id,
+                'name' => 'SVG Test Product',
+                'price' => 10000,
+                'version' => 'v1.0',
+                'compatibility' => 'FiveM Build 3095+',
+                'file_size' => '1 MB',
                 'short_description' => 'Test SVG rejection.',
-                'description'       => 'Test.',
-                'thumbnail'         => UploadedFile::fake()->create('evil.svg', 10, 'image/svg+xml'),
+                'description' => 'Test.',
+                'thumbnail' => UploadedFile::fake()->create('evil.svg', 10, 'image/svg+xml'),
             ])
             ->assertSessionHasErrors('thumbnail');
     }
@@ -445,14 +448,14 @@ class KpStoreTest extends TestCase
 
     public function test_login_throttle_blocks_on_sixth_attempt(): void
     {
-        $email     = 'throttletest'.uniqid().'@kpstore.local';
+        $email = 'throttletest'.uniqid().'@kpstore.local';
         $throttleKey = strtolower($email).'|127.0.0.1';
-        \Illuminate\Support\Facades\RateLimiter::clear($throttleKey);
+        RateLimiter::clear($throttleKey);
 
         // 5 percobaan gagal — seharusnya masih mendapat pesan kredensial salah
         for ($i = 0; $i < 5; $i++) {
             $resp = $this->post(route('login.store'), [
-                'email'    => $email,
+                'email' => $email,
                 'password' => 'wrongpassword'.$i,
             ]);
             $resp->assertSessionHasErrors('email');
@@ -464,7 +467,7 @@ class KpStoreTest extends TestCase
 
         // Percobaan ke-6 harus menampilkan pesan throttle
         $response = $this->post(route('login.store'), [
-            'email'    => $email,
+            'email' => $email,
             'password' => 'wrongpassword6',
         ]);
         $response->assertSessionHasErrors('email');
@@ -473,18 +476,18 @@ class KpStoreTest extends TestCase
             session('errors')->first('email')
         );
 
-        \Illuminate\Support\Facades\RateLimiter::clear($throttleKey);
+        RateLimiter::clear($throttleKey);
     }
 
     public function test_audit_log_is_written_on_approve(): void
     {
-        $admin   = User::where('is_admin', true)->firstOrFail();
+        $admin = User::where('is_admin', true)->firstOrFail();
         $product = Product::where('is_active', true)->firstOrFail();
 
         $this->post(route('checkout.store'), [
-            'product_id'     => $product->id,
-            'buyer_name'     => 'Audit Test',
-            'discord_tag'    => 'audit#0001',
+            'product_id' => $product->id,
+            'buyer_name' => 'Audit Test',
+            'discord_tag' => 'audit#0001',
             'payment_method' => 'discord_manual',
         ]);
         $order = Order::where('discord_tag', 'audit#0001')->latest('id')->firstOrFail();
@@ -492,9 +495,9 @@ class KpStoreTest extends TestCase
         $this->actingAs($admin)->post(route('admin.orders.approve', $order))->assertRedirect();
 
         $this->assertDatabaseHas('admin_audit_logs', [
-            'action'      => 'approve_order',
+            'action' => 'approve_order',
             'target_type' => 'Order',
-            'target_id'   => $order->id,
+            'target_id' => $order->id,
         ]);
     }
 
@@ -504,15 +507,15 @@ class KpStoreTest extends TestCase
 
         // Buat order pending, lalu manipulasi updated_at langsung di DB
         $this->post(route('checkout.store'), [
-            'product_id'     => $product->id,
-            'buyer_name'     => 'Expire Test',
-            'discord_tag'    => 'expire#0001x',
+            'product_id' => $product->id,
+            'buyer_name' => 'Expire Test',
+            'discord_tag' => 'expire#0001x',
             'payment_method' => 'discord_manual',
         ]);
         $order = Order::where('discord_tag', 'expire#0001x')->latest('id')->firstOrFail();
 
         // Set created_at ke 25 jam lalu (bypass model untuk update timestamp)
-        \Illuminate\Support\Facades\DB::table('orders')
+        DB::table('orders')
             ->where('id', $order->id)
             ->update(['created_at' => now()->subHours(25)]);
 

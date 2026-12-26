@@ -36,6 +36,8 @@
                         @csrf
                         <button type="submit" class="kp-btn-secondary !py-2 !px-3.5 !text-xs">Keluar</button>
                     </form>
+                @else
+                    <a href="{{ route('login') }}" class="text-xs font-semibold uppercase tracking-wider text-mist hover:text-white transition-colors">Admin</a>
                 @endauth
                 <a href="{{ route('catalog') }}" class="kp-btn-primary !py-2 !px-4 !text-xs">Lihat Paket</a>
             </div>
