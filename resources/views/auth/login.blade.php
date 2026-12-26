@@ -21,11 +21,11 @@
 
             <div>
                 <label for="password" class="block text-xs font-semibold uppercase tracking-wider text-mist mb-1.5">Password</label>
-                <div class="relative">
+                <div class="flex items-center rounded-btn bg-carbon border border-steel focus-within:border-kp overflow-hidden" style="display:flex;align-items:center;">
                     <input type="password" id="password" name="password" required
-                        class="w-full rounded-btn bg-carbon border border-steel px-3.5 py-2.5 pr-11 text-sm text-white focus:border-kp focus:outline-none">
+                        class="w-full min-w-0 flex-1 bg-transparent px-3.5 py-2.5 text-sm text-white focus:outline-none" style="flex:1 1 0%;min-width:0;">
                     <button type="button" data-toggle-password="password" aria-label="Tampilkan sandi" aria-pressed="false"
-                        class="absolute inset-y-0 right-0 flex items-center px-3 text-mist hover:text-white transition-colors">
+                        class="shrink-0 px-3 py-2 text-mist hover:text-white transition-colors" style="flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;">
                         <svg data-eye-open xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
                             <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
